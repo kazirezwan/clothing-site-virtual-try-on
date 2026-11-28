@@ -1,0 +1,23 @@
+{
+  "name": "clothing-site-virtual-try-on",
+  "version": "1.0.0",
+  "description": "A demo online clothing store with a live, in-browser virtual try-on that uses your camera (MediaPipe Pose).",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "author": "Kazi Rezwan Rashid",
+  "license": "MIT",
+  "devDependencies": {
+    "jsdom": "^31.0.1",
+    "vite": "^6.4.6",
+    "vitest": "^3.2.7"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^1.2.3"
+  },
+  "private": true,
+  "type": "module"
+}
