@@ -121,7 +121,8 @@ export function garmentSVG({ type, color, pattern = 'solid' }) {
 
   const hood =
     type === 'hoodie'
-      ? `<path d="M150,90 Q136,18 200,12 Q264,18 250,90 Q228,62 200,62 Q172,62 150,90 Z" fill="${shade(color, -0.18)}" stroke="${outline}" stroke-width="2"/>`
+      ? // A lowered hood resting behind the neck, so it frames rather than covers the face.
+        `<path d="M146,94 Q140,46 200,40 Q260,46 254,94 Q230,70 200,70 Q170,70 146,94 Z" fill="${shade(color, -0.18)}" stroke="${outline}" stroke-width="2"/>`
       : '';
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VIEWBOX.width} ${VIEWBOX.height}" width="${VIEWBOX.width}" height="${VIEWBOX.height}">
