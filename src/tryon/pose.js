@@ -75,9 +75,12 @@ export function loadPoseLandmarker(onStatus = () => {}) {
         minPosePresenceConfidence: 0.6,
         minTrackingConfidence: 0.6,
       });
+    // Prefer the GPU, but some drivers hang instead of failing: give it 8 s,
+    // then fall back to the CPU (which runs the model in real time too).
+    const timeout = (ms) => new Promise((_, reject) => setTimeout(() => reject(new Error('GPU init timed out')), ms));
     let lm;
     try {
-      lm = await make('GPU');
+      lm = await Promise.race([make('GPU'), timeout(8000)]);
     } catch {
       lm = await make('CPU');
     }
