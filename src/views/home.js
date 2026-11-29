@@ -6,13 +6,14 @@ import { getState } from '../store.js';
 import { getProduct } from '../data/products.js';
 
 const CATEGORY_ART = {
-  'T-Shirts': { type: 'tee', color: '#f4f2ee' },
+  'T-Shirts': { type: 'tee', color: '#2f55c8', fabric: 'jersey', print: { kind: 'wordmark', text: 'KRAZE', sub: 'WEAR', ink: '#ffffff' } },
   Tops: { type: 'tank', color: '#9fb59a' },
   Shirts: { type: 'shirt', color: '#8fb8de' },
   Sweaters: { type: 'sweater', color: '#6e2236' },
-  Hoodies: { type: 'hoodie', color: '#9a9ca3' },
-  Jackets: { type: 'jacket', color: '#6b7140' },
-  Dresses: { type: 'dress', color: '#e7b7b0', pattern: 'dots' },
+  Hoodies: { type: 'hoodie', color: '#d8a1b4', fabric: 'fleece', print: { kind: 'wordmark', text: 'KRAZE', ink: '#ffffff' } },
+  Jackets: { type: 'jacket', color: '#3f5f86', fabric: 'denim', variant: 'trucker' },
+  Dresses: { type: 'maxidress', color: '#f3d55b', fabric: 'chiffon' },
+  Kids: { type: 'tee', color: '#6f93b8', fabric: 'jersey', print: { kind: 'wordmark', text: 'KRAZE', ink: '#ffffff', ink2: '#1f2a44', twoTone: true } },
 };
 
 export default function home() {
@@ -25,7 +26,7 @@ export default function home() {
     html: `
     <section class="hero">
       <div class="hero-text">
-        <p class="eyebrow">New season · Free shipping over $75</p>
+        <p class="eyebrow">New season · Free delivery over ৳3,000</p>
         <h1>See it on you <em>before</em> it ships.</h1>
         <p class="lead">Browse everyday essentials and try them on live with your camera. The body tracking runs entirely in your browser, so no video ever leaves your device.</p>
         <div class="row gap wrap">
@@ -34,9 +35,9 @@ export default function home() {
         </div>
       </div>
       <div class="hero-art" aria-hidden="true">
-        <img class="h1" src="${garmentDataURL({ type: 'hoodie', color: '#e9775d' })}" alt=""/>
-        <img class="h2" src="${garmentDataURL({ type: 'jacket', color: '#24365c' })}" alt=""/>
-        <img class="h3" src="${garmentDataURL({ type: 'dress', color: '#9fb59a', pattern: 'check' })}" alt=""/>
+        <img class="h1" src="${garmentDataURL({ type: 'hoodie', color: '#d8a1b4', fabric: 'fleece', print: { kind: 'wordmark', text: 'KRAZE', ink: '#ffffff' } })}" alt=""/>
+        <img class="h2" src="${garmentDataURL({ type: 'jacket', color: '#3f5f86', fabric: 'denim', variant: 'trucker' })}" alt=""/>
+        <img class="h3" src="${garmentDataURL({ type: 'maxidress', color: '#f3d55b', fabric: 'chiffon' })}" alt=""/>
       </div>
     </section>
 
@@ -64,7 +65,7 @@ export default function home() {
       <div>
         <h2>Not sure about the fit?</h2>
         <p>Stand back from your webcam, pick a garment and see it follow your shoulders in real time. Snap a photo to compare colours side by side.</p>
-        <p class="muted">Use code <strong>TRYON15</strong> for 15% off orders over $50.</p>
+        <p class="muted">Use code <strong>TRYON15</strong> for 15% off orders over ৳2,000.</p>
       </div>
       <a class="btn lg light" href="#/try-on">${ICONS.camera}<span>Start try-on</span></a>
     </section>

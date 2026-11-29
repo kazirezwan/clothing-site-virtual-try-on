@@ -2,13 +2,14 @@ import { PRODUCTS, CATEGORIES } from '../data/products.js';
 import { filterProducts, sortProducts, allColors, filtersFromParams, paramsFromFilters, SORTS } from '../lib/catalog.js';
 import { productCard, wireCards } from '../components.js';
 import { esc, $, ICONS } from '../ui.js';
+import { formatMoney } from '../lib/cart.js';
 
-const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '4-5Y', '6-7Y', '8-9Y', '10-11Y', '12-13Y'];
 const PRICE_BANDS = [
-  { label: 'Under $30', min: null, max: 30 },
-  { label: '$30 – $60', min: 30, max: 60 },
-  { label: '$60 – $100', min: 60, max: 100 },
-  { label: 'Over $100', min: 100, max: null },
+  { label: 'Under ৳1,000', min: null, max: 1000 },
+  { label: '৳1,000 – ৳2,000', min: 1000, max: 2000 },
+  { label: '৳2,000 – ৳3,500', min: 2000, max: 3500 },
+  { label: 'Over ৳3,500', min: 3500, max: null },
 ];
 
 export default function shop({ query }) {
@@ -25,7 +26,7 @@ export default function shop({ query }) {
   if (f.color) activeChips.push(['color', f.color]);
   if (f.size) activeChips.push(['size', `Size ${f.size}`]);
   if (f.sale) activeChips.push(['sale', 'On sale']);
-  if (f.minPrice != null || f.maxPrice != null) activeChips.push(['price', `$${f.minPrice ?? 0} – ${f.maxPrice != null ? '$' + f.maxPrice : 'any'}`]);
+  if (f.minPrice != null || f.maxPrice != null) activeChips.push(['price', `${formatMoney(f.minPrice ?? 0)} – ${f.maxPrice != null ? formatMoney(f.maxPrice) : 'any'}`]);
 
   const title = f.q ? `Results for “${f.q}”` : f.category !== 'All' ? f.category : f.sale ? 'Sale' : 'All clothing';
 

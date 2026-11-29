@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { addItem, setQty, removeItem, itemCount, totals, checkPromo, lineKey, MAX_QTY } from '../src/lib/cart.js';
+import { addItem, setQty, removeItem, itemCount, totals, checkPromo, lineKey, MAX_QTY, formatMoney } from '../src/lib/cart.js';
 
-const prices = { a: 20, b: 50 };
+// Prices in taka
+const prices = { a: 800, b: 1600 };
 const priceOf = (id) => prices[id];
 
 describe('cart lines', () => {
@@ -22,8 +23,7 @@ describe('cart lines', () => {
   it('caps quantity and removes a line at zero', () => {
     let c = addItem([], { productId: 'a', color: 'Black', size: 'M', qty: 50 });
     expect(c[0].qty).toBe(MAX_QTY);
-    const key = lineKey(c[0]);
-    c = setQty(c, key, 0);
+    c = setQty(c, lineKey(c[0]), 0);
     expect(c).toHaveLength(0);
   });
 
@@ -35,49 +35,67 @@ describe('cart lines', () => {
   });
 });
 
-describe('totals', () => {
-  it('charges standard shipping under the threshold', () => {
+describe('formatMoney', () => {
+  it('shows whole taka with South Asian grouping', () => {
+    expect(formatMoney(1290)).toBe('৳1,290');
+    expect(formatMoney(125000)).toBe('৳1,25,000');
+    expect(formatMoney(70.4)).toBe('৳70');
+  });
+});
+
+describe('totals (BDT)', () => {
+  it('charges inside-Dhaka delivery under the threshold', () => {
     const t = totals([{ productId: 'a', color: 'x', size: 'M', qty: 2 }], priceOf);
-    expect(t.subtotal).toBe(40);
-    expect(t.shipping).toBe(4.99);
-    expect(t.total).toBe(44.99);
-    expect(t.toFreeShipping).toBe(35);
+    expect(t.subtotal).toBe(1600);
+    expect(t.shipping).toBe(70);
+    expect(t.total).toBe(1670);
+    expect(t.toFreeShipping).toBe(1400);
   });
 
-  it('gives free standard shipping at or above $75', () => {
-    const t = totals([{ productId: 'b', color: 'x', size: 'M', qty: 2 }], priceOf);
-    expect(t.shipping).toBe(0);
-    expect(t.total).toBe(100);
+  it('charges more outside Dhaka', () => {
+    const t = totals([{ productId: 'a', color: 'x', size: 'M', qty: 1 }], priceOf, { shipping: 'outside' });
+    expect(t.shipping).toBe(130);
   });
 
-  it('still charges for express above the threshold', () => {
+  it('gives free delivery at or above ৳3,000 inside and outside Dhaka', () => {
+    const items = [{ productId: 'b', color: 'x', size: 'M', qty: 2 }];
+    expect(totals(items, priceOf).shipping).toBe(0);
+    expect(totals(items, priceOf, { shipping: 'outside' }).shipping).toBe(0);
+    expect(totals(items, priceOf).total).toBe(3200);
+  });
+
+  it('still charges for same-day express above the threshold', () => {
     const t = totals([{ productId: 'b', color: 'x', size: 'M', qty: 2 }], priceOf, { shipping: 'express' });
-    expect(t.shipping).toBe(12.99);
+    expect(t.shipping).toBe(200);
   });
 
-  it('applies a percentage promo before the free-shipping check', () => {
-    // 80 - 10% = 72 -> below 75, so shipping is charged again
-    const items = [{ productId: 'a', color: 'x', size: 'M', qty: 4 }];
-    const t = totals(items, priceOf, { promo: 'welcome10' });
-    expect(t.discount).toBe(8);
-    expect(t.shipping).toBe(4.99);
-    expect(t.total).toBe(76.99);
+  it('applies a percentage promo before the free-delivery check', () => {
+    // 3200 - 10% = 2880 -> below 3000, so delivery is charged again
+    const t = totals([{ productId: 'a', color: 'x', size: 'M', qty: 4 }], priceOf, { promo: 'welcome10' });
+    expect(t.discount).toBe(320);
+    expect(t.shipping).toBe(70);
+    expect(t.total).toBe(2950);
     expect(t.promoApplied).toBe('WELCOME10');
   });
 
-  it('FREESHIP removes shipping even for express', () => {
+  it('FREESHIP removes delivery even for express', () => {
     const t = totals([{ productId: 'a', color: 'x', size: 'M', qty: 1 }], priceOf, { shipping: 'express', promo: 'FREESHIP' });
     expect(t.shipping).toBe(0);
-    expect(t.total).toBe(20);
+    expect(t.total).toBe(800);
   });
 
   it('reports invalid and below-minimum codes', () => {
-    expect(checkPromo('NOPE', 100).ok).toBe(false);
-    expect(checkPromo('TRYON15', 40).error).toMatch(/at least \$50/);
-    expect(checkPromo(' tryon15 ', 60).ok).toBe(true);
+    expect(checkPromo('NOPE', 5000).ok).toBe(false);
+    expect(checkPromo('TRYON15', 1500).error).toMatch(/৳2,000/);
+    expect(checkPromo(' tryon15 ', 2400).ok).toBe(true);
     const t = totals([{ productId: 'a', color: 'x', size: 'M', qty: 1 }], priceOf, { promo: 'NOPE' });
     expect(t.promoError).toBe('That code is not valid');
     expect(t.discount).toBe(0);
+  });
+
+  it('falls back to inside-Dhaka for an unknown shipping key', () => {
+    const t = totals([{ productId: 'a', color: 'x', size: 'M', qty: 1 }], priceOf, { shipping: 'standard' });
+    expect(t.shipping).toBe(70);
   });
 
   it('is zero for an empty cart', () => {

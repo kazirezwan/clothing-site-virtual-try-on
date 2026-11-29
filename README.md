@@ -4,7 +4,7 @@
 
 **Live demo:** https://kazirezwan.github.io/clothing-site-virtual-try-on/
 
-> This is a demo store. The brand, products and prices are fictional. No payment is taken, no card details are collected and nothing ships.
+> This is a demo store. Prices are shown in Bangladeshi taka (৳). Payments are simulated: nothing is charged, no card, PIN or wallet details are ever collected, and nothing ships.
 
 ![Home page](docs/home.png)
 
@@ -12,10 +12,16 @@
 |---|---|---|
 | ![Jacket try-on](docs/tryon-jacket.png) | ![Dress try-on](docs/tryon-dress.png) | ![Mobile try-on](docs/mobile-tryon.png) |
 
+![Signature pieces and fabric textures](docs/signature-pieces.png)
+
 ## Features
 
 ### Shop
-- **Catalogue:** 24 products across 7 categories, each in several colours. Patterns include stripes, check and dots.
+- **Catalogue:**
+  - 30 products across 8 categories (including Kids), each in several colours.
+  - Six Kraze Wear signature pieces: logo tee, kids two-tone tee, logo fleece hoodie, trucker denim jacket, lace-trim slip midi and tie-strap tiered maxi.
+  - Garment art drawn in code, with fabric textures (jersey, fleece, rib knit, waffle, denim twill, canvas, satin and nylon sheen, chiffon, linen, flannel), prints, stitching and hardware.
+- **Prices in taka:** shown in whole taka with South Asian digit grouping (৳1,25,000).
 - **Filters:** category, colour, size, price band and on-sale. Free-text search covers names, descriptions and colours. Five sort orders are available. All filters live in the URL, so a filtered page can be shared or bookmarked.
 - **Product page:**
   - Colour gallery and size picker with validation.
@@ -26,12 +32,13 @@
 - **Bag:**
   - Slide-out bag and full bag page with quantity changes.
   - Free-shipping progress bar.
-  - Promo codes: `WELCOME10`, `TRYON15` (orders over $50) and `FREESHIP`.
-- **Checkout:**
-  - Inline form validation.
-  - Delivery options: standard, express and pickup.
-  - Demo payment methods only.
-  - Order confirmation and an order history page.
+  - Promo codes: `WELCOME10`, `TRYON15` (orders over ৳2,000) and `FREESHIP`.
+- **Checkout for Bangladesh:**
+  - Bangladeshi mobile number check, area/thana and district fields with suggestions.
+  - Delivery inside Dhaka ৳70, outside Dhaka ৳130 (free over ৳3,000), same-day express ৳200, or store pickup. The option switches automatically to match the district.
+  - Payment options: **bKash, Nagad, Bangla QR, credit/debit card** and cash on delivery.
+  - All online payments are *simulated*. The Bangla QR code is a labelled demo QR that only contains text, and the card option explains that card details belong on the gateway's own secure page.
+  - Order confirmation shows the payment method and status, and there is an order history page.
 - **Saved data:** bag, wishlist, recently viewed items and orders are kept in `localStorage`.
 - **Layout and accessibility:**
   - Responsive layout with mobile menu and filter panel.
@@ -117,6 +124,12 @@ tests/               Vitest unit tests
 - [MediaPipe Tasks Vision: Pose Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker) (Apache-2.0)
 - [Vitest](https://vitest.dev/) for unit tests
 - GitHub Actions and GitHub Pages for deployment
+
+## Taking real payments
+
+![Payment step with bKash, Nagad, Bangla QR, card and cash on delivery](docs/checkout-payment.png)
+
+A live store needs merchant accounts and a small backend, because payment secrets must never sit in browser code. Options include the bKash Tokenized Checkout API, the Nagad merchant API, or a gateway such as SSLCommerz that covers cards, mobile wallets and QR. The checkout here is laid out for that flow: choose a method, the server creates a payment and redirects to the provider, then the provider redirects back to the order page.
 
 ## Limitations
 - The overlay is a 2D garment warped to your body, not 3D cloth simulation. It works best facing the camera in good light, with your shoulders and hips in view.

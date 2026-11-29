@@ -5,7 +5,7 @@
 // (drag / scroll / sliders). Everything runs in the browser; frames are never
 // uploaded anywhere.
 
-import { PRODUCTS, CATEGORIES, getProduct, colorByName } from '../data/products.js';
+import { PRODUCTS, CATEGORIES, getProduct, colorByName, garmentOptions } from '../data/products.js';
 import { garmentImage } from '../garments.js';
 import { addToCart, sizePicker } from '../components.js';
 import { esc, $, $$, ICONS, toast, productImageURL, priceHTML } from '../ui.js';
@@ -160,7 +160,7 @@ export default function tryonView({ query }) {
 
       const loadGarment = async () => {
         const c = colorByName(product, color);
-        const opts = { type: product.type, color: c.hex, pattern: product.pattern };
+        const opts = garmentOptions(product, c.hex);
         [S.garment, S.torso] = await Promise.all([garmentImage(opts), garmentImage({ ...opts, part: 'torso' })]);
         if (S.source === 'photo' || S.source === 'mannequin') drawStatic();
       };
@@ -192,7 +192,7 @@ export default function tryonView({ query }) {
         }
         lctx.clearRect(0, 0, layer.width, layer.height);
         const c = colorByName(product, color);
-        drawRiggedGarment(lctx, S.torso, rig, { type: product.type, color: c.hex, pattern: product.pattern, scale: S.scale, offsetY: S.offsetY });
+        drawRiggedGarment(lctx, S.torso, rig, { type: product.type, color: c.hex, pattern: product.pattern, fabric: product.fabric, scale: S.scale, offsetY: S.offsetY });
         return layer;
       }
 

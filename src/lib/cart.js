@@ -1,16 +1,20 @@
 // Pure cart logic. No DOM, no storage: easy to unit-test.
 
-export const FREE_SHIPPING_THRESHOLD = 75;
+// Prices are in Bangladeshi taka (BDT).
+export const CURRENCY = 'BDT';
+export const FREE_SHIPPING_THRESHOLD = 3000;
 export const SHIPPING_METHODS = {
-  standard: { label: 'Standard (3–5 days)', price: 4.99 },
-  express: { label: 'Express (1–2 days)', price: 12.99 },
-  pickup: { label: 'Store pickup', price: 0 },
+  dhaka: { label: 'Inside Dhaka (1–2 days)', price: 70, freeOver: true },
+  outside: { label: 'Outside Dhaka (3–5 days)', price: 130, freeOver: true },
+  express: { label: 'Express, inside Dhaka (same day)', price: 200 },
+  pickup: { label: 'Store pickup, Dhanmondi', price: 0 },
 };
+export const DEFAULT_SHIPPING = 'dhaka';
 export const MAX_QTY = 10;
 
 export const PROMO_CODES = {
   WELCOME10: { type: 'percent', value: 10, label: '10% off your order' },
-  TRYON15: { type: 'percent', value: 15, label: '15% off, thanks for trying on', minSubtotal: 50 },
+  TRYON15: { type: 'percent', value: 15, label: '15% off, thanks for trying on', minSubtotal: 2000 },
   FREESHIP: { type: 'shipping', label: 'Free shipping' },
 };
 
@@ -42,7 +46,8 @@ export function itemCount(items) {
   return items.reduce((n, i) => n + i.qty, 0);
 }
 
-const round2 = (n) => Math.round(n * 100) / 100;
+// Taka amounts are shown and charged in whole taka.
+const round2 = (n) => Math.round(n);
 
 export function normalisePromo(code) {
   return (code || '').trim().toUpperCase();
@@ -55,7 +60,7 @@ export function checkPromo(code, subtotal) {
   const promo = PROMO_CODES[c];
   if (!promo) return { ok: false, error: 'That code is not valid' };
   if (promo.minSubtotal && subtotal < promo.minSubtotal) {
-    return { ok: false, error: `This code needs a subtotal of at least $${promo.minSubtotal}` };
+    return { ok: false, error: `This code needs a subtotal of at least ${formatMoney(promo.minSubtotal)}` };
   }
   return { ok: true, code: c, promo };
 }
@@ -66,18 +71,18 @@ export function checkPromo(code, subtotal) {
  * @param priceOf (productId) => unit price
  * @param opts {shipping: key of SHIPPING_METHODS, promo: code}
  */
-export function totals(items, priceOf, { shipping = 'standard', promo = '' } = {}) {
+export function totals(items, priceOf, { shipping = DEFAULT_SHIPPING, promo = '' } = {}) {
   const subtotal = round2(items.reduce((s, i) => s + priceOf(i.productId) * i.qty, 0));
   const check = promo ? checkPromo(promo, subtotal) : { ok: false };
   const active = check.ok ? check.promo : null;
 
   const discount = active && active.type === 'percent' ? round2((subtotal * active.value) / 100) : 0;
 
-  const method = SHIPPING_METHODS[shipping] || SHIPPING_METHODS.standard;
+  const method = SHIPPING_METHODS[shipping] || SHIPPING_METHODS[DEFAULT_SHIPPING];
   let shippingCost = method.price;
   if (items.length === 0) shippingCost = 0;
   else if (active && active.type === 'shipping') shippingCost = 0;
-  else if (shipping === 'standard' && subtotal - discount >= FREE_SHIPPING_THRESHOLD) shippingCost = 0;
+  else if (method.freeOver && subtotal - discount >= FREE_SHIPPING_THRESHOLD) shippingCost = 0;
 
   const total = round2(Math.max(0, subtotal - discount + shippingCost));
   return {
@@ -91,6 +96,7 @@ export function totals(items, priceOf, { shipping = 'standard', promo = '' } = {
   };
 }
 
+/** ৳1,290 · ৳1,25,000 (South Asian digit grouping). */
 export function formatMoney(n) {
-  return `$${n.toFixed(2)}`;
+  return `৳${Math.round(n).toLocaleString('en-IN')}`;
 }

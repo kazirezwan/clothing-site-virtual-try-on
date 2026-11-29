@@ -349,3 +349,25 @@ details p { margin: 10px 0 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- payments ---------- */
+.pay-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.pay-option { position: relative; display: flex; align-items: center; gap: 10px; padding: 11px 12px; border: 1.5px solid var(--line); border-radius: 12px; cursor: pointer; background: var(--white); }
+.pay-option input { position: absolute; opacity: 0; pointer-events: none; }
+.pay-option:has(input:checked) { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); background: #faf6f0; }
+.pay-option:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+.pay-mark { flex: none; min-width: 54px; height: 34px; padding: 0 8px; border-radius: 8px; display: grid; place-items: center; font-weight: 800; font-size: 0.8rem; letter-spacing: .02em; background: var(--card); color: var(--ink); }
+.pay-text { display: flex; flex-direction: column; line-height: 1.25; }
+.pay-text small { color: var(--muted); font-size: 0.78rem; }
+.pay-option.cod { grid-column: 1 / -1; }
+.pay-panel { background: #faf6f0; border-radius: 12px; padding: 12px 14px; font-size: 0.92rem; }
+.pay-panel p { margin: 0 0 6px; }
+.demo-note { color: var(--warn); font-size: 0.84rem; font-weight: 600; }
+.qr-wrap { display: flex; gap: 14px; align-items: center; }
+.qr-wrap img { border-radius: 8px; background: #fff; padding: 4px; border: 1px solid var(--line); }
+.pay-sim { text-align: center; padding: 10px 6px; }
+.pay-sim .tick { font-size: 2rem; }
+.spinner { width: 44px; height: 44px; border-radius: 50%; border: 4px solid var(--line); border-top-color: var(--ink); margin: 6px auto 16px; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.pay-status { background: var(--white); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; display: inline-block; }
+@media (max-width: 560px) { .pay-grid { grid-template-columns: 1fr; } .qr-wrap { flex-direction: column; align-items: flex-start; } }

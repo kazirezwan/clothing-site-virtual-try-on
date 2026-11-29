@@ -37,6 +37,8 @@ export const RIG_TUNING = {
   shirt: { sw: 1.26, hw: 1.78, loose: 0.92, lift: 0.1, sleeve: 'long', sleeveW: 0.31, cuff: true },
   jacket: { sw: 1.36, hw: 1.94, loose: 1.02, lift: 0.1, sleeve: 'long', sleeveW: 0.38, cuff: true },
   dress: { sw: 1.22, hw: 1.62, loose: 0.8, lift: 0.1, sleeve: 'cap', sleeveW: 0.34 },
+  slipdress: { sw: 1.14, hw: 1.6, loose: 0.78, lift: 0.1, sleeve: 'none', sleeveW: 0 },
+  maxidress: { sw: 1.16, hw: 1.62, loose: 0.8, lift: 0.1, sleeve: 'none', sleeveW: 0 },
 };
 
 const v = {
@@ -246,14 +248,15 @@ function outlinePoints(points, widths) {
 }
 
 const patternCache = new Map();
-function sleevePattern(ctx, color, pattern, unit) {
+function sleevePattern(ctx, color, pattern, unit, fabric) {
+  if ((!pattern || pattern === 'solid') && fabric === 'denim') pattern = 'twill';
   if (!pattern || pattern === 'solid') return color;
   const key = `${color}|${pattern}`;
   let tile = patternCache.get(key);
   if (!tile) {
     const { dark, light } = patternColors(color);
     tile = document.createElement('canvas');
-    const size = pattern === 'check' ? 36 : pattern === 'dots' ? 22 : 24;
+    const size = pattern === 'check' ? 36 : pattern === 'dots' ? 22 : pattern === 'twill' ? 6 : 24;
     tile.width = tile.height = size;
     const t = tile.getContext('2d');
     t.fillStyle = color;
@@ -266,6 +269,14 @@ function sleevePattern(ctx, color, pattern, unit) {
       t.fillStyle = dark;
       t.fillRect(0, 0, 18, 36);
       t.fillRect(0, 0, 36, 18);
+    } else if (pattern === 'twill') {
+      t.strokeStyle = light;
+      t.globalAlpha = 0.35;
+      t.lineWidth = 1.4;
+      t.beginPath();
+      t.moveTo(-1, 7);
+      t.lineTo(7, -1);
+      t.stroke();
     } else if (pattern === 'dots') {
       t.fillStyle = light;
       t.beginPath();
@@ -294,7 +305,7 @@ function shadeAcross(ctx, from, to) {
  * part 'lower': the forearm of a long sleeve, drawn after the torso so an arm
  *               held in front of the body stays in front.
  */
-export function drawSleeve(ctx, line, { color, pattern, unit }, part = 'upper') {
+export function drawSleeve(ctx, line, { color, pattern, fabric, unit }, part = 'upper') {
   if (line.kind === 'none') return;
   if (part === 'lower' && line.kind !== 'long') return;
   const w0 = line.width;
@@ -314,7 +325,7 @@ export function drawSleeve(ctx, line, { color, pattern, unit }, part = 'upper') 
   }
   const poly = outlinePoints([a, b], [wa, wb]);
   const { outline, cuff } = patternColors(color);
-  const fill = sleevePattern(ctx, color, pattern, unit);
+  const fill = sleevePattern(ctx, color, pattern, unit, fabric);
   const dir = v.norm(v.sub(b, a));
   const n = { x: -dir.y, y: dir.x };
 
@@ -376,7 +387,7 @@ export function drawSleeve(ctx, line, { color, pattern, unit }, part = 'upper') 
 export function drawRiggedGarment(ctx, torsoImg, rig, opts) {
   const rows = garmentRows(rig, opts.type, opts);
   const unit = v.len(rows[1].vec);
-  const style = { color: opts.color, pattern: opts.pattern, unit };
+  const style = { color: opts.color, pattern: opts.pattern, fabric: opts.fabric, unit };
   const lines = ['L', 'R'].map((side) => sleeveLine(rig, rows, side, opts.type));
   // Upper sleeves first, so the torso's armholes sit neatly over the sleeve
   // tops; forearms last, so arms held in front of the body stay in front.

@@ -1,6 +1,7 @@
 import { getProduct, PRODUCTS } from '../data/products.js';
 import { getState } from '../store.js';
 import { formatMoney, SHIPPING_METHODS } from '../lib/cart.js';
+import { PAYMENT_METHODS } from '../lib/checkout.js';
 import { productCard, wireCards } from '../components.js';
 import { esc, $, productImageURL, ICONS } from '../ui.js';
 
@@ -8,14 +9,15 @@ export function orderView({ params }) {
   const o = getState().orders.find((x) => x.id === params.id);
   if (!o) return null;
   const eta = new Date(o.date);
-  eta.setDate(eta.getDate() + (o.shipping === 'express' ? 2 : 5));
+  eta.setDate(eta.getDate() + ({ express: 0, dhaka: 2, outside: 5, pickup: 1 }[o.shipping] ?? 3));
   return {
     title: `Order ${o.id} · Kraze Wear`,
     html: `<div class="confirm">
       <div class="tick">${ICONS.check}</div>
       <h1>Thank you, ${esc(o.customer.fullName.split(' ')[0])}!</h1>
       <p>Your demo order <strong>${esc(o.id)}</strong> has been placed.</p>
-      <p class="muted">${o.shipping === 'pickup' ? 'Ready for pickup' : `Estimated delivery to ${esc(o.customer.city)}`} by <strong>${eta.toDateString()}</strong>. A confirmation would be sent to ${esc(o.customer.email)} in a real store.</p>
+      <p class="muted">${o.shipping === 'pickup' ? 'Ready for pickup' : `Estimated delivery to ${esc([o.customer.area, o.customer.city].filter(Boolean).join(', '))}`} by <strong>${eta.toDateString()}</strong>. In a real store we would text the tracking link to ${esc(o.customer.phone || o.customer.email || 'you')}.</p>
+      <p class="pay-status"><strong>Payment:</strong> ${esc(PAYMENT_METHODS[o.payment]?.label || 'Cash on delivery')} · ${esc(o.paymentStatus || '')}</p>
       <div class="mini-lines">${o.items.map((i) => {
         const p = getProduct(i.productId);
         return p ? `<div class="mini-line"><img src="${productImageURL(p, i.color)}" alt="" width="48" height="60"/><span>${esc(p.name)}<br/><small class="muted">${esc(i.color)} · ${esc(i.size)} · ×${i.qty}</small></span><strong>${formatMoney(p.price * i.qty)}</strong></div>` : '';

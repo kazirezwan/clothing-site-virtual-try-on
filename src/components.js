@@ -213,7 +213,7 @@ export function freeShippingBar(subtotal) {
   const pct = Math.min(100, (subtotal / FREE_SHIPPING_THRESHOLD) * 100);
   const left = Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal);
   return `<div class="ship-bar">
-    <p>${left > 0 ? `You're <strong>${formatMoney(left)}</strong> away from free standard shipping` : '🎉 You get free standard shipping'}</p>
+    <p>${left > 0 ? `Add <strong>${formatMoney(left)}</strong> more for free delivery` : '🎉 You get free delivery inside and outside Dhaka'}</p>
     <div class="bar"><span style="width:${pct}%"></span></div>
   </div>`;
 }

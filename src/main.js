@@ -85,7 +85,7 @@ function shell() {
   document.body.insertAdjacentHTML(
     'afterbegin',
     `<a class="skip" href="#app">Skip to content</a>
-    <div class="topbar">Demo store · Free standard shipping over $75 · Code <strong>WELCOME10</strong> for 10% off</div>
+    <div class="topbar">Demo store · Free delivery over ৳3,000 · bKash, Nagad, Bangla QR &amp; cards · Code <strong>WELCOME10</strong> for 10% off</div>
     <header class="header">
       <button class="icon-btn only-mobile" id="menu-btn" aria-label="Menu" aria-expanded="false">${ICONS.menu}</button>
       <a class="logo" href="#/" aria-label="Kraze Wear home">Kraze<span>Wear</span></a>
@@ -94,6 +94,7 @@ function shell() {
         <a href="#/shop?sort=newest" data-exact="1">New in</a>
         <a href="#/shop?category=Hoodies" data-exact="1">Hoodies</a>
         <a href="#/shop?category=Dresses" data-exact="1">Dresses</a>
+        <a href="#/shop?category=Kids" data-exact="1">Kids</a>
         <a href="#/shop?sale=1" data-exact="1" class="sale-link">Sale</a>
         <a href="#/try-on" class="tryon-link">${ICONS.camera}<span>Try-on</span></a>
       </nav>

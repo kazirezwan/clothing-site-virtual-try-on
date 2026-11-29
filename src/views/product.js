@@ -4,6 +4,17 @@ import { productCard, wireCards, sizePicker, colorPicker, addToCart, relatedProd
 import { esc, $, $$, ICONS, toast, openModal, productImageURL, priceHTML, badgesHTML } from '../ui.js';
 import { MAX_QTY } from '../lib/cart.js';
 
+const KIDS_CHART = {
+  headers: ['Size', 'Height (cm)', 'Chest (cm)', 'Length (cm)'],
+  rows: [
+    ['4-5Y', '104–110', '56–58', '44'],
+    ['6-7Y', '116–122', '60–63', '48'],
+    ['8-9Y', '128–134', '64–68', '52'],
+    ['10-11Y', '140–146', '69–73', '56'],
+    ['12-13Y', '152–158', '74–78', '60'],
+  ],
+};
+
 const SIZE_CHART = {
   headers: ['Size', 'Chest (cm)', 'Waist (cm)', 'Length (cm)'],
   rows: [
@@ -30,20 +41,22 @@ export function recommendSize(chestCm, sizes) {
 }
 
 function sizeGuide(p) {
+  const kids = p.category === 'Kids';
+  const chart = kids ? KIDS_CHART : SIZE_CHART;
   openModal(
     `<h2>Size guide</h2>
      <p class="muted">${esc(p.fit)}. Measurements are body measurements, not garment measurements.</p>
-     <table class="table"><thead><tr>${SIZE_CHART.headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead>
-     <tbody>${SIZE_CHART.rows.filter((r) => p.sizes.includes(r[0])).map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>
-     <form class="find-size" data-role="find">
+     <table class="table"><thead><tr>${chart.headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead>
+     <tbody>${chart.rows.filter((r) => p.sizes.includes(r[0])).map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>
+     ${kids ? '<p class="muted small">Between sizes? Size up: kids grow fast.</p>' : `<form class="find-size" data-role="find">
        <label>Your chest measurement (cm) <input type="number" min="60" max="160" step="1" name="chest" required/></label>
        <button class="btn small" type="submit">Find my size</button>
        <p data-role="out" aria-live="polite"></p>
-     </form>`,
+     </form>`}`,
     {
       label: 'Size guide',
       onMount(body) {
-        $('[data-role="find"]', body).addEventListener('submit', (e) => {
+        $('[data-role="find"]', body)?.addEventListener('submit', (e) => {
           e.preventDefault();
           const v = Number(new FormData(e.target).get('chest'));
           const s = recommendSize(v, p.sizes);
@@ -98,7 +111,7 @@ export default function product({ params, query }) {
         <a class="btn lg ghost block" data-role="try" href="#/try-on?product=${p.id}&color=${encodeURIComponent(color)}">${ICONS.camera}<span>Try it on with your camera</span></a>
 
         <details open><summary>Details</summary><ul><li>${esc(p.material)}</li><li>${esc(p.fit)}</li><li>Machine wash cold, line dry</li></ul></details>
-        <details><summary>Shipping & returns</summary><p>Free standard shipping on orders over $75. Express delivery in 1–2 days. Free returns within 30 days.</p></details>
+        <details><summary>Delivery & returns</summary><p>Inside Dhaka ৳70 (1–2 days), outside Dhaka ৳130 (3–5 days), free on orders over ৳3,000. Same-day express inside Dhaka. Easy exchange within 7 days.</p></details>
       </div>
     </div>
     <section>

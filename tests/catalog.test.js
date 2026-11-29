@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { PRODUCTS, CATEGORIES } from '../src/data/products.js';
+import { PRODUCTS, CATEGORIES, garmentOptions } from '../src/data/products.js';
 import { filterProducts, sortProducts, filtersFromParams, paramsFromFilters, allColors } from '../src/lib/catalog.js';
-import { validateCheckout, orderNumber } from '../src/lib/checkout.js';
+import { validateCheckout, orderNumber, PAYMENT_METHODS, demoQrPayload } from '../src/lib/checkout.js';
 import { garmentSVG } from '../src/garments.js';
 import { recommendSize } from '../src/views/product.js';
 
@@ -17,9 +17,15 @@ describe('catalogue data', () => {
     }
   });
 
+  it('has a wordmark print on the signature pieces and no third-party marks', () => {
+    const svg = garmentSVG(garmentOptions(PRODUCTS.find((p) => p.id === 'kraze-logo-tee'), '#2f55c8'));
+    expect(svg).toContain('KRAZE');
+    for (const p of PRODUCTS) expect(JSON.stringify(p).toLowerCase()).not.toMatch(/puma|nike|adidas/);
+  });
+
   it('renders every product as SVG', () => {
     for (const p of PRODUCTS) {
-      const svg = garmentSVG({ type: p.type, color: p.colors[0].hex, pattern: p.pattern });
+      const svg = garmentSVG(garmentOptions(p, p.colors[0].hex));
       expect(svg.startsWith('<svg')).toBe(true);
       expect(svg).toContain('</svg>');
     }
@@ -32,9 +38,9 @@ describe('filters', () => {
     expect(filterProducts(PRODUCTS, { color: 'Navy' }).every((p) => p.colors.some((c) => c.name === 'Navy'))).toBe(true);
     expect(filterProducts(PRODUCTS, { size: 'XXL' }).every((p) => p.sizes.includes('XXL'))).toBe(true);
     expect(filterProducts(PRODUCTS, { sale: true }).every((p) => p.compareAt)).toBe(true);
-    const band = filterProducts(PRODUCTS, { minPrice: 30, maxPrice: 60 });
+    const band = filterProducts(PRODUCTS, { minPrice: 1000, maxPrice: 2000 });
     expect(band.length).toBeGreaterThan(0);
-    expect(band.every((p) => p.price >= 30 && p.price <= 60)).toBe(true);
+    expect(band.every((p) => p.price >= 1000 && p.price <= 2000)).toBe(true);
   });
 
   it('searches across name, description and colour, all words required', () => {
@@ -52,7 +58,7 @@ describe('filters', () => {
   });
 
   it('round-trips filters through the URL', () => {
-    const f = { q: 'linen', category: 'Shirts', color: 'Sage', size: 'M', sale: true, minPrice: 30, maxPrice: 60, sort: 'price-asc' };
+    const f = { q: 'linen', category: 'Shirts', color: 'Sage', size: 'M', sale: true, minPrice: 1000, maxPrice: 2000, sort: 'price-asc' };
     const back = filtersFromParams(paramsFromFilters(f));
     expect(back).toEqual(f);
   });
@@ -63,21 +69,34 @@ describe('filters', () => {
   });
 });
 
-describe('checkout', () => {
-  const good = { fullName: 'Ada Lovelace', email: 'ada@example.com', address: '1 Main St', city: 'Brno', postalCode: '602 00', country: 'Czech Republic', terms: true };
+describe('checkout (Bangladesh)', () => {
+  const good = { fullName: 'Kazi Rezwan', phone: '01712-345678', address: 'House 12, Road 5', area: 'Dhanmondi', city: 'Dhaka', shipping: 'dhaka', payment: 'bkash', terms: true };
 
   it('accepts a complete form', () => {
     expect(validateCheckout(good).valid).toBe(true);
+    expect(validateCheckout({ ...good, phone: '+8801912345678', email: 'kazi@example.com', postalCode: '1209' }).valid).toBe(true);
   });
 
   it('flags missing and malformed fields', () => {
-    const { valid, errors } = validateCheckout({ ...good, email: 'nope', fullName: ' ', terms: false, phone: 'abc' });
+    const { valid, errors } = validateCheckout({ ...good, phone: '12345', fullName: ' ', terms: false, email: 'nope', postalCode: '12' });
     expect(valid).toBe(false);
-    expect(Object.keys(errors).sort()).toEqual(['email', 'fullName', 'phone', 'terms']);
+    expect(Object.keys(errors).sort()).toEqual(['email', 'fullName', 'phone', 'postalCode', 'terms']);
   });
 
-  it('makes readable order numbers', () => {
+  it('rejects inside-Dhaka delivery to another district', () => {
+    expect(validateCheckout({ ...good, city: 'Sylhet' }).errors.city).toMatch(/Outside Dhaka/);
+    expect(validateCheckout({ ...good, city: 'Sylhet', shipping: 'outside' }).valid).toBe(true);
+  });
+
+  it('knows every payment method', () => {
+    for (const m of ['bkash', 'nagad', 'banglaqr', 'card', 'cod']) expect(validateCheckout({ ...good, payment: m }).valid).toBe(true);
+    expect(validateCheckout({ ...good, payment: 'paypal' }).errors.payment).toBeTruthy();
+    expect(PAYMENT_METHODS.cod.online).toBe(false);
+  });
+
+  it('makes readable order numbers and a clearly fake QR payload', () => {
     expect(orderNumber(new Date('2026-11-30T10:00:00Z'), () => 0.5)).toMatch(/^KW-261130-[0-9A-Z]{4}$/);
+    expect(demoQrPayload(2490)).toMatch(/NOT A REAL PAYMENT CODE.*BDT 2490/);
   });
 });
 

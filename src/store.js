@@ -1,6 +1,6 @@
 // App state with localStorage persistence and a tiny pub/sub.
 
-const KEY = 'krazewear:v1';
+const KEY = 'krazewear:v2'; // v2: prices in taka
 
 function safeLoad() {
   try {
@@ -11,7 +11,7 @@ function safeLoad() {
   }
 }
 
-const defaults = { cart: [], wishlist: [], orders: [], recent: [], promo: '', shipping: 'standard' };
+const defaults = { cart: [], wishlist: [], orders: [], recent: [], promo: '', shipping: 'dhaka', payment: 'bkash' };
 
 const state = { ...defaults, ...(safeLoad() || {}) };
 const listeners = new Set();

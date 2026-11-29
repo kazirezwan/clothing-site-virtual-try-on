@@ -1,7 +1,8 @@
 // Small DOM helpers shared by the views.
 
 import { garmentDataURL } from './garments.js';
-import { colorByName } from './data/products.js';
+import { colorByName, garmentOptions } from './data/products.js';
+import { formatMoney } from './lib/cart.js';
 
 export const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -11,7 +12,7 @@ export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
 export function productImageURL(product, colorName) {
   const color = colorByName(product, colorName);
-  return garmentDataURL({ type: product.type, color: color.hex, pattern: product.pattern });
+  return garmentDataURL(garmentOptions(product, color.hex));
 }
 
 export const ICONS = {
@@ -72,9 +73,9 @@ export function openModal(innerHTML, { label = 'Dialog', onMount } = {}) {
 export function priceHTML(p) {
   if (p.compareAt) {
     const pct = Math.round((1 - p.price / p.compareAt) * 100);
-    return `<span class="price sale">$${p.price}</span> <s class="was">$${p.compareAt}</s> <span class="pct">-${pct}%</span>`;
+    return `<span class="price sale">${formatMoney(p.price)}</span> <s class="was">${formatMoney(p.compareAt)}</s> <span class="pct">-${pct}%</span>`;
   }
-  return `<span class="price">$${p.price}</span>`;
+  return `<span class="price">${formatMoney(p.price)}</span>`;
 }
 
 export function badgesHTML(p) {

@@ -16,7 +16,8 @@
     "vitest": "^3.2.7"
   },
   "dependencies": {
-    "@mediapipe/tasks-vision": "^1.2.3"
+    "@mediapipe/tasks-vision": "^1.2.3",
+    "qrcode": "^1.5.4"
   },
   "private": true,
   "type": "module"
