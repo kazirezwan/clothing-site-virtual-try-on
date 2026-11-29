@@ -21,7 +21,7 @@ export default function home() {
   const recent = getState().recent.map(getProduct).filter(Boolean).slice(0, 4);
 
   return {
-    title: 'Threadfold: everyday clothing with virtual try-on',
+    title: 'Kraze Wear: everyday clothing with virtual try-on',
     html: `
     <section class="hero">
       <div class="hero-text">

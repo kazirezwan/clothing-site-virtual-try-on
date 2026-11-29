@@ -10,7 +10,7 @@ export function orderView({ params }) {
   const eta = new Date(o.date);
   eta.setDate(eta.getDate() + (o.shipping === 'express' ? 2 : 5));
   return {
-    title: `Order ${o.id} · Threadfold`,
+    title: `Order ${o.id} · Kraze Wear`,
     html: `<div class="confirm">
       <div class="tick">${ICONS.check}</div>
       <h1>Thank you, ${esc(o.customer.fullName.split(' ')[0])}!</h1>
@@ -34,7 +34,7 @@ export function orderView({ params }) {
 export function ordersView() {
   const { orders } = getState();
   return {
-    title: 'My orders · Threadfold',
+    title: 'My orders · Kraze Wear',
     html: `<h1>My orders</h1>${orders.length
       ? `<table class="table orders"><thead><tr><th>Order</th><th>Date</th><th>Items</th><th>Total</th></tr></thead><tbody>${orders.map((o) => `<tr><td><a href="#/order/${esc(o.id)}">${esc(o.id)}</a></td><td>${new Date(o.date).toLocaleDateString()}</td><td>${o.items.reduce((n, i) => n + i.qty, 0)}</td><td>${formatMoney(o.totals.total)}</td></tr>`).join('')}</tbody></table>
         <p class="muted small">Orders are stored only in this browser.</p>`
@@ -45,7 +45,7 @@ export function ordersView() {
 export function wishlistView() {
   const items = getState().wishlist.map(getProduct).filter(Boolean);
   return {
-    title: 'Wishlist · Threadfold',
+    title: 'Wishlist · Kraze Wear',
     html: `<h1>Wishlist</h1>${items.length
       ? `<div class="grid" data-role="cards">${items.map(productCard).join('')}</div>`
       : `<div class="empty"><p>Tap the heart on any item to save it here.</p><a class="btn" href="#/shop">Browse the shop</a></div>`}`,
@@ -59,7 +59,7 @@ export function wishlistView() {
 export function notFound() {
   const picks = PRODUCTS.slice(0, 4);
   return {
-    title: 'Page not found · Threadfold',
+    title: 'Page not found · Kraze Wear',
     html: `<div class="empty big"><h1>We couldn't find that page</h1><a class="btn" href="#/">Back to home</a></div>
       <section><div class="section-head"><h2>Popular right now</h2></div><div class="grid" data-role="cards">${picks.map(productCard).join('')}</div></section>`,
     mount(root) {

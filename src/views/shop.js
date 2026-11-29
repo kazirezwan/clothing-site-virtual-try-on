@@ -30,7 +30,7 @@ export default function shop({ query }) {
   const title = f.q ? `Results for “${f.q}”` : f.category !== 'All' ? f.category : f.sale ? 'Sale' : 'All clothing';
 
   return {
-    title: `${title} · Threadfold`,
+    title: `${title} · Kraze Wear`,
     html: `
     <div class="shop">
       <aside class="filters" id="filters" aria-label="Filters">

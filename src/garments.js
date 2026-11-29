@@ -35,6 +35,16 @@ const BODY = {
   dress: 'M165,70 Q200,100 235,70 L270,88 L302,118 L284,142 L268,132 Q262,182 254,226 L322,478 Q200,498 78,478 L146,226 Q138,182 132,132 L116,142 L98,118 L130,88 Z',
 };
 
+// Torso-only outlines (no sleeves) for the rigged try-on: the sleeves are
+// drawn separately so they can follow the arms.
+const TORSO = {
+  tee: 'M165,70 Q200,104 235,70 L270,88 Q284,124 276,170 L278,362 Q200,374 122,362 L124,170 Q116,124 130,88 Z',
+  tank: BODY.tank,
+  long: 'M165,70 Q200,104 235,70 L270,88 Q284,124 276,170 L278,362 Q200,374 122,362 L124,170 Q116,124 130,88 Z',
+  jacket: 'M168,66 L200,128 L232,66 L272,86 Q288,124 280,180 L284,374 Q200,384 116,374 L120,180 Q112,124 128,86 Z',
+  dress: 'M165,70 Q200,100 235,70 L270,88 Q281,110 268,132 Q262,182 254,226 L322,478 Q200,498 78,478 L146,226 Q138,182 132,132 Q119,110 130,88 Z',
+};
+
 const TYPE_TO_BODY = {
   tee: 'tee',
   tank: 'tank',
@@ -45,6 +55,11 @@ const TYPE_TO_BODY = {
   jacket: 'jacket',
   dress: 'dress',
 };
+
+/** Colours used for a garment's pattern (shared with the canvas sleeve renderer). */
+export function patternColors(color) {
+  return { dark: shade(color, -0.28), light: shade(color, 0.35), outline: shade(color, -0.45), cuff: shade(color, -0.4) };
+}
 
 function patternDefs(id, pattern, color) {
   const dark = shade(color, -0.28);
@@ -66,7 +81,7 @@ function patternDefs(id, pattern, color) {
   }
 }
 
-function details(type, color) {
+function details(type, color, torsoOnly = false) {
   const dark = shade(color, -0.25);
   const darker = shade(color, -0.4);
   const stitch = luminance(color) > 0.5 ? shade(color, -0.35) : shade(color, 0.35);
@@ -81,7 +96,7 @@ function details(type, color) {
     // Rib bands at neck, cuffs and hem
     parts.push(`<path d="M165,70 Q200,104 235,70" stroke="${darker}" stroke-width="10" fill="none"/>`);
     parts.push(`<path d="M124,348 Q200,360 276,348 L278,362 Q200,374 122,362 Z" fill="${darker}" opacity="0.7"/>`);
-    parts.push(`<path d="M38,330 L74,339 L62,343 L26,334 Z M362,330 L326,339 L338,343 L374,334 Z" fill="${darker}" opacity="0.8"/>`);
+    if (!torsoOnly) parts.push(`<path d="M38,330 L74,339 L62,343 L26,334 Z M362,330 L326,339 L338,343 L374,334 Z" fill="${darker}" opacity="0.8"/>`);
   }
   if (type === 'shirt') {
     // Collar, placket with buttons, chest pocket
@@ -107,12 +122,14 @@ function details(type, color) {
 
 /**
  * Build an SVG string for a garment.
- * @param {{type: string, color: string, pattern?: string}} opts
+ * @param {{type: string, color: string, pattern?: string, part?: 'full'|'torso'}} opts
+ *   part 'torso' leaves the sleeves off (the try-on draws them along the arms).
  */
-export function garmentSVG({ type, color, pattern = 'solid' }) {
+export function garmentSVG({ type, color, pattern = 'solid', part = 'full' }) {
   const bodyKey = TYPE_TO_BODY[type] || 'tee';
-  const body = BODY[bodyKey];
-  const uid = `${type}-${color.replace('#', '')}-${pattern}`;
+  const torsoOnly = part === 'torso';
+  const body = torsoOnly ? TORSO[bodyKey] || BODY[bodyKey] : BODY[bodyKey];
+  const uid = `${type}-${color.replace('#', '')}-${pattern}-${part}`;
   const fillId = `f-${uid}`;
   const shadeId = `s-${uid}`;
   const pat = patternDefs(fillId, pattern, color);
@@ -138,7 +155,7 @@ export function garmentSVG({ type, color, pattern = 'solid' }) {
   ${hood}
   <path d="${body}" fill="${fill}" stroke="${outline}" stroke-width="2" stroke-linejoin="round"/>
   <path d="${body}" fill="url(#${shadeId})"/>
-  ${details(type, color)}
+  ${details(type, color, torsoOnly)}
 </svg>`;
 }
 
@@ -150,7 +167,7 @@ const imageCache = new Map();
 
 /** Load a garment as an HTMLImageElement (cached), for drawing onto a canvas. */
 export function garmentImage(opts) {
-  const key = `${opts.type}|${opts.color}|${opts.pattern || 'solid'}`;
+  const key = `${opts.type}|${opts.color}|${opts.pattern || 'solid'}|${opts.part || 'full'}`;
   if (imageCache.has(key)) return imageCache.get(key);
   const p = new Promise((resolve, reject) => {
     const img = new Image();

@@ -20,13 +20,13 @@ function field(name, label, { type = 'text', autocomplete = '', required = true,
 export default function checkout() {
   if (!getState().cart.length) {
     return {
-      title: 'Checkout · Threadfold',
+      title: 'Checkout · Kraze Wear',
       html: `<div class="empty big"><h1>Nothing to check out yet</h1><a class="btn" href="#/shop">Go shopping</a></div>`,
     };
   }
   const draft = getState().checkoutDraft || {};
   return {
-    title: 'Checkout · Threadfold',
+    title: 'Checkout · Kraze Wear',
     html: `
     <h1>Checkout</h1>
     <p class="notice">This is a demo store. No payment is taken and no card details are collected.</p>

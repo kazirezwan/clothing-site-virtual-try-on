@@ -77,7 +77,7 @@ describe('checkout', () => {
   });
 
   it('makes readable order numbers', () => {
-    expect(orderNumber(new Date('2026-11-30T10:00:00Z'), () => 0.5)).toMatch(/^TF-261130-[0-9A-Z]{4}$/);
+    expect(orderNumber(new Date('2026-11-30T10:00:00Z'), () => 0.5)).toMatch(/^KW-261130-[0-9A-Z]{4}$/);
   });
 });
 

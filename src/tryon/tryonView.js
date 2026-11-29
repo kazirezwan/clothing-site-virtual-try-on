@@ -9,7 +9,8 @@ import { PRODUCTS, CATEGORIES, getProduct, colorByName } from '../data/products.
 import { garmentImage } from '../garments.js';
 import { addToCart, sizePicker } from '../components.js';
 import { esc, $, $$, ICONS, toast, productImageURL, priceHTML } from '../ui.js';
-import { computePlacement, smoothPlacement, drawGarment, clamp } from './fit.js';
+import { computePlacement, drawGarment, clamp } from './fit.js';
+import { buildRig, drawRiggedGarment, LandmarkSmoother } from './rig.js';
 import { loadPoseLandmarker, detectOnImage } from './pose.js';
 import { mannequinImage, mannequinLandmarks, MANNEQUIN } from './mannequin.js';
 
@@ -41,8 +42,11 @@ export default function tryonView({ query }) {
     stream: null,
     raf: 0,
     landmarker: null,
-    placement: null,
+    rig: null, // body rig from the latest tracked frame
+    lastLandmarks: null,
     lastSeen: 0,
+    smoother: new LandmarkSmoother(),
+    torso: null, // torso-only garment image for the rigged renderer
     manual: null, // {x, y, s, rot} in canvas pixels
     scale: 1,
     offsetY: 0,
@@ -76,7 +80,7 @@ export default function tryonView({ query }) {
     <button class="btn block" data-role="add">Add to bag</button>`;
 
   return {
-    title: 'Virtual try-on · Threadfold',
+    title: 'Virtual try-on · Kraze Wear',
     html: `
     <div class="tryon">
       <div class="stage-col">
@@ -156,7 +160,8 @@ export default function tryonView({ query }) {
 
       const loadGarment = async () => {
         const c = colorByName(product, color);
-        S.garment = await garmentImage({ type: product.type, color: c.hex, pattern: product.pattern });
+        const opts = { type: product.type, color: c.hex, pattern: product.pattern };
+        [S.garment, S.torso] = await Promise.all([garmentImage(opts), garmentImage({ ...opts, part: 'torso' })]);
         if (S.source === 'photo' || S.source === 'mannequin') drawStatic();
       };
 
@@ -172,8 +177,24 @@ export default function tryonView({ query }) {
 
       const defaultManual = () => ({ x: canvas.width / 2, y: canvas.height * 0.3, s: (canvas.width * 0.42) / 140, rot: 0 });
 
+      const frame = () => ({ width: canvas.width, height: canvas.height });
       const placementFor = (landmarks) =>
-        computePlacement(landmarks, { width: canvas.width, height: canvas.height }, { type: product.type, scale: S.scale, offsetY: S.offsetY });
+        computePlacement(landmarks, frame(), { type: product.type, scale: S.scale, offsetY: S.offsetY });
+
+      // The garment is rendered on its own layer, then composited with the
+      // chosen opacity (so overlapping pieces never look darker at the seams).
+      const layer = document.createElement('canvas');
+      const lctx = layer.getContext('2d');
+      function drawRigLayer(rig) {
+        if (layer.width !== canvas.width || layer.height !== canvas.height) {
+          layer.width = canvas.width;
+          layer.height = canvas.height;
+        }
+        lctx.clearRect(0, 0, layer.width, layer.height);
+        const c = colorByName(product, color);
+        drawRiggedGarment(lctx, S.torso, rig, { type: product.type, color: c.hex, pattern: product.pattern, scale: S.scale, offsetY: S.offsetY });
+        return layer;
+      }
 
       const manualPlacement = () => {
         const m = S.manual || (S.manual = defaultManual());
@@ -182,7 +203,7 @@ export default function tryonView({ query }) {
       };
 
       // ---------- drawing ----------
-      function drawFrame(background, landmarksPlacement) {
+      function drawFrame(background, rig) {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         const mirrorNow = S.mirror && S.source === 'camera';
         ctx.save();
@@ -191,7 +212,11 @@ export default function tryonView({ query }) {
           ctx.scale(-1, 1);
         }
         if (background) ctx.drawImage(background, 0, 0, canvas.width, canvas.height);
-        if (S.garment && S.tracking === 'auto' && landmarksPlacement) drawGarment(ctx, S.garment, landmarksPlacement, S.opacity);
+        if (S.torso && S.tracking === 'auto' && rig) {
+          ctx.globalAlpha = S.opacity;
+          ctx.drawImage(drawRigLayer(rig), 0, 0);
+          ctx.globalAlpha = 1;
+        }
         ctx.restore();
         if (S.garment && S.tracking === 'manual') drawGarment(ctx, S.garment, manualPlacement(), S.opacity);
       }
@@ -199,12 +224,12 @@ export default function tryonView({ query }) {
       function drawStatic() {
         const bg = S.source === 'photo' ? S.photo : S.mannequinImg;
         if (!bg) return;
-        const p = S.tracking === 'auto' && S.staticLandmarks ? placementFor(S.staticLandmarks) : null;
+        const p = S.tracking === 'auto' && S.staticLandmarks ? buildRig(S.staticLandmarks, frame()) : null;
         drawFrame(bg, p);
         if (S.tracking === 'auto') {
           if (!S.staticLandmarks) setStatus(S.source === 'photo' ? 'No body found in this photo. Switch to Manual to place the garment.' : '', 'warn');
           else if (!p) setStatus('Shoulders not clearly visible. Try Manual mode.', 'warn');
-          else setStatus(S.source === 'mannequin' ? 'Mannequin · auto fit' : 'Photo · auto fit', 'ok');
+          else setStatus(`${S.source === 'mannequin' ? 'Mannequin' : 'Photo'} · auto fit${p.hipsEstimated ? ' (hips estimated)' : ''}`, 'ok');
         } else setStatus('Manual placement', '');
       }
 
@@ -215,24 +240,30 @@ export default function tryonView({ query }) {
         if (S.tracking === 'auto' && S.landmarker && video.currentTime !== S.lastVideoTime) {
           S.lastVideoTime = video.currentTime;
           try {
-            const res = S.landmarker.detectForVideo(video, performance.now());
+            const now = performance.now();
+            const res = S.landmarker.detectForVideo(video, now);
             const lm = res.landmarks?.[0];
-            const next = lm ? placementFor(lm) : null;
-            if (next) {
-              S.placement = smoothPlacement(S.placement, next, 0.4);
-              S.lastSeen = performance.now();
+            if (lm) {
+              if (now - S.lastSeen > LOST_AFTER_MS) S.smoother.reset(); // re-entering the frame: don't glide in
+              const smooth = S.smoother.smooth(lm, frame(), now / 1000);
+              const rig = buildRig(smooth, frame());
+              if (rig) {
+                S.rig = rig;
+                S.lastLandmarks = smooth;
+                S.lastSeen = now;
+              }
             }
           } catch {
             /* a dropped frame is fine */
           }
         }
-        const fresh = S.placement && performance.now() - S.lastSeen < LOST_AFTER_MS;
+        const fresh = S.rig && performance.now() - S.lastSeen < LOST_AFTER_MS;
         if (S.tracking === 'auto') {
           if (!S.landmarker) setStatus('Loading body tracking…', '');
           else if (!fresh) setStatus('Step back so your head and shoulders are in view', 'warn');
-          else setStatus(S.placement.hasHips ? 'Tracking shoulders and hips' : 'Tracking shoulders · step back to fit the length', 'ok');
+          else setStatus(S.rig.hipsEstimated ? 'Tracking · step back so your hips are in view for a better fit' : `Tracking body${S.landmarker.modelName === 'full' ? ' · high accuracy' : ''}`, 'ok');
         } else setStatus('Manual placement', '');
-        drawFrame(video, fresh ? S.placement : null);
+        drawFrame(video, fresh ? S.rig : null);
       }
 
       // ---------- sources ----------
@@ -285,7 +316,9 @@ export default function tryonView({ query }) {
         canvas.width = video.videoWidth || 1280;
         canvas.height = video.videoHeight || 720;
         S.source = 'camera';
-        S.placement = null;
+        S.rig = null;
+        S.lastLandmarks = null;
+        S.smoother.reset();
         S.manual = null;
         showStage();
         const devices = await navigator.mediaDevices.enumerateDevices().catch(() => []);
@@ -349,7 +382,8 @@ export default function tryonView({ query }) {
         canvas.classList.toggle('draggable', mode === 'manual');
         if (mode === 'manual' && !S.manual) {
           // Start manual mode from the current auto placement if there is one.
-          const p = S.source === 'camera' ? S.placement : S.staticLandmarks && placementFor(S.staticLandmarks);
+          const lmk = S.source === 'camera' ? S.lastLandmarks : S.staticLandmarks;
+          const p = lmk && placementFor(lmk);
           S.manual = defaultManual();
           if (p) {
             const mirrored = S.mirror && S.source === 'camera';
@@ -370,7 +404,7 @@ export default function tryonView({ query }) {
           if (S.snapshots.length > 6) URL.revokeObjectURL(S.snapshots.pop().url);
           $('[data-role="snaps-wrap"]', root).hidden = false;
           $('[data-role="snaps"]', root).innerHTML = S.snapshots
-            .map((s, i) => `<figure><img src="${s.url}" alt="Snapshot: ${esc(s.name)}"/><figcaption>${esc(s.name)}</figcaption><a class="link small" href="${s.url}" download="threadfold-tryon-${i + 1}.png">Download</a></figure>`)
+            .map((s, i) => `<figure><img src="${s.url}" alt="Snapshot: ${esc(s.name)}"/><figcaption>${esc(s.name)}</figcaption><a class="link small" href="${s.url}" download="krazewear-tryon-${i + 1}.png">Download</a></figure>`)
             .join('');
           const stage = $('[data-role="stage"]', root);
           stage.classList.remove('flash');

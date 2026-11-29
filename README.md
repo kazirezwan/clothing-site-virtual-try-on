@@ -1,6 +1,6 @@
 # Clothing site with virtual try-on
 
-**Threadfold** is a demo online clothing store with a live virtual try-on. It turns on your camera, tracks your shoulders and hips in the browser with MediaPipe Pose, and draws the garment you picked on top of you in real time.
+**Kraze Wear** is a demo online clothing store with a live virtual try-on. It turns on your camera, tracks your shoulders and hips in the browser with MediaPipe Pose, and draws the garment you picked on top of you in real time.
 
 **Live demo:** https://kazirezwan.github.io/clothing-site-virtual-try-on/
 
@@ -40,12 +40,13 @@
 
 ### Virtual try-on (`#/try-on`)
 - **Live camera:** uses `getUserMedia`. You can mirror the view or switch between front and back cameras.
-- **Auto fit:**
-  - MediaPipe Pose Landmarker finds 33 body landmarks on every frame.
-  - The garment is positioned from both shoulders. It is scaled to shoulder width, with per-garment allowances (a jacket sits wider than a tank top).
-  - It rotates with your body.
-  - If your hips are visible, it stretches to your torso length, within limits.
-  - Smoothing keeps the overlay steady. If you step out of view, the app tells you.
+- **Auto fit (body-rigged):**
+  - MediaPipe Pose Landmarker finds 33 body landmarks on every frame. Laptops use the more accurate *full* model; phones use *lite* for speed.
+  - The torso is warped piece by piece onto your shoulder line and hip line, so it follows leaning, twisting and your own shoulder-to-hip proportions.
+  - Sleeves are drawn along your upper arms and forearms, so they bend at the elbow when you raise or cross your arms. Forearms held in front of the body stay in front.
+  - Each garment type has its own fit allowances: a jacket sits wider than a tank top, and loose cuts hang straight rather than hugging the hips.
+  - If your hips are out of view, their position is estimated from your shoulders, and the app asks you to step back.
+  - A One Euro filter smooths the landmarks: steady when you stand still, quick to follow when you move.
 - **Manual mode:** drag to move, scroll to resize, sliders for size, height, rotation and opacity. The app switches to manual automatically if body tracking can't load.
 - **Photo mode:** upload a picture instead of using the camera. Pose detection runs on the still image.
 - **Mannequin mode:** a drawn figure, so you can explore the feature without a camera.
@@ -54,18 +55,26 @@
 
 ## How the fitting works
 
-Every garment is drawn as an SVG in a 400 × 500 box with fixed anchor points: the shoulder seams at (130, 90) and (270, 90), and a hip line at y = 330. `src/tryon/fit.js` maps the anchors onto the detected landmarks:
+![Rigged garments: standing poses on the mannequin (top) and a raised arm, a bent arm and a lean (bottom)](docs/rig-poses.png)
 
-```
-shoulder distance d = |shoulder_R − shoulder_L|      (pixels)
-scale_x             = d × widen(type) / 140 × user_scale
-angle               = atan2(Δy, Δx) of the shoulder line
-scale_y             = torso length × 1.05 / 240, clamped to [0.85, 1.35] × scale_x
-                      (or scale_x if the hips are not visible)
-anchor              = shoulder midpoint, lifted along the body's "up" direction
-```
+Every garment is drawn as an SVG in a 400 × 500 box. The shoulder seams sit at (130, 90) and (270, 90), and the hip line at y = 330. The try-on uses a sleeveless "torso" version of the same art, plus sleeves drawn in code. All of this is in `src/tryon/rig.js`.
 
-Placements are smoothed between frames, and angles are blended along the shortest arc. The same SVG is used for the product photos, so what you see in the shop is what you try on.
+1. **Body rig:**
+   - Shoulders, elbows, wrists and hips are taken from the smoothed landmarks, in pixels.
+   - Missing hips are estimated at 1.55 shoulder-widths below the shoulders.
+2. **Garment grid:** four rows of the SVG are mapped into the image:
+   - y = 0 and y = 90: the shoulder line, scaled by the seam allowance.
+   - y = 330: the hip line, at least as wide as the cut allows.
+   - y = 500: the hem, extrapolated down the torso.
+   - Torso stretch is limited to 0.6–1.5× so the garment keeps believable proportions.
+3. **Piecewise affine warp:** the grid is split into 24 triangles. Each one is drawn with its own affine transform, so the torso bends with the body instead of moving as a rigid picture.
+4. **Sleeves:**
+   - Each sleeve is a tapered tube from the armhole to the elbow and on to the wrist, with a rounded shoulder cap, cylindrical shading and cuffs.
+   - The fabric pattern continues onto the sleeves.
+   - Short, cap and long sleeves are all supported.
+5. **Compositing:** the garment is drawn on its own layer and blended once at the chosen opacity, so the pieces never show seams.
+
+Manual mode still places the complete garment as one rigid picture, for when no body is detected.
 
 ## Run it locally
 
@@ -80,7 +89,7 @@ The camera only works on `https://` pages or on `localhost`.
 
 Body-tracking files are loaded only when you open the try-on page:
 - **Runtime:** the production build includes a local copy of the MediaPipe WASM runtime.
-- **Model:** the deploy workflow downloads `pose_landmarker_lite.task` into `dist/models/`.
+- **Models:** the deploy workflow downloads `pose_landmarker_full.task` and `pose_landmarker_lite.task` into `dist/models/`.
 - **Fallback:** if either is missing, the app loads them from jsDelivr and Google's model storage instead.
 
 ## Project structure
@@ -96,7 +105,8 @@ src/
   tryon/
     tryonView.js     try-on page: camera, photo, mannequin, controls, snapshots
     pose.js          lazy MediaPipe Pose Landmarker loader
-    fit.js           landmark → garment placement, smoothing, drawing
+    rig.js           body rig, piecewise-affine torso warp, sleeves, One Euro smoothing
+    fit.js           rigid placement used by manual mode
     mannequin.js     drawn mannequin with known landmarks
 tests/               Vitest unit tests
 .github/workflows/   test, build and deploy to GitHub Pages
@@ -109,7 +119,7 @@ tests/               Vitest unit tests
 - GitHub Actions and GitHub Pages for deployment
 
 ## Limitations
-- The overlay is a flat 2D garment warped to your shoulders, not 3D cloth simulation. It works best facing the camera, with your arms slightly away from your body.
+- The overlay is a 2D garment warped to your body, not 3D cloth simulation. It works best facing the camera in good light, with your shoulders and hips in view.
 - Garment art is drawn in code, so it is illustrative rather than photographic.
 - Orders exist only in your browser. There is no backend.
 

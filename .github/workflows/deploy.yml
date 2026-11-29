@@ -27,12 +27,14 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - name: Bundle the pose model so the try-on works without third-party requests
+      - name: Bundle the pose models so the try-on works without third-party requests
         run: |
           mkdir -p dist/models
-          curl -fsSL -o dist/models/pose_landmarker_lite.task \
-            https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task \
-            || echo "Model download failed; the app will fetch it from Google at runtime."
+          for m in full lite; do
+            curl -fsSL -o dist/models/pose_landmarker_$m.task \
+              https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_$m/float16/latest/pose_landmarker_$m.task \
+              || echo "Could not bundle the $m model; the app will fetch it from Google at runtime."
+          done
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request'
         with:

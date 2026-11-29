@@ -22,5 +22,5 @@ export function validateCheckout(data) {
 export function orderNumber(date = new Date(), rand = Math.random) {
   const d = date.toISOString().slice(2, 10).replace(/-/g, '');
   const r = Math.floor(rand() * 36 ** 4).toString(36).toUpperCase().padStart(4, '0');
-  return `TF-${d}-${r}`;
+  return `KW-${d}-${r}`;
 }

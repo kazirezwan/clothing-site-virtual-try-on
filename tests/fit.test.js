@@ -95,3 +95,115 @@ describe('smoothPlacement', () => {
     expect(smoothPlacement(a, null)).toBe(a);
   });
 });
+
+// ---------------------------------------------------------------------------
+import { buildRig, garmentRows, mapPoint, affineFromTriangles, OneEuro, sleeveLine, RIG_TUNING } from '../src/tryon/rig.js';
+
+describe('affineFromTriangles', () => {
+  it('maps the three source corners exactly onto the destination', () => {
+    const s = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 0, y: 50 }];
+    const d = [{ x: 10, y: 20 }, { x: 210, y: 40 }, { x: 0, y: 120 }];
+    const m = affineFromTriangles(s, d);
+    const apply = (p) => ({ x: m.a * p.x + m.c * p.y + m.e, y: m.b * p.x + m.d * p.y + m.f });
+    s.forEach((p, i) => {
+      expect(apply(p).x).toBeCloseTo(d[i].x, 6);
+      expect(apply(p).y).toBeCloseTo(d[i].y, 6);
+    });
+  });
+  it('returns null for a degenerate triangle', () => {
+    expect(affineFromTriangles([{ x: 0, y: 0 }, { x: 1, y: 1 }, { x: 2, y: 2 }], [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 }])).toBeNull();
+  });
+});
+
+describe('buildRig', () => {
+  it('needs both shoulders', () => {
+    expect(buildRig(pose({ rs: { x: 0.4, y: 0.3 }, ls: { x: 0.6, y: 0.3 }, v: 0.1 }), frame)).toBeNull();
+  });
+  it('estimates the hips when they are out of view', () => {
+    const rig = buildRig(pose({ rs: { x: 0.4, y: 0.3 }, ls: { x: 0.6, y: 0.3 } }), frame);
+    expect(rig.hipsEstimated).toBe(true);
+    expect(rig.hMid.y).toBeCloseTo(300 + 200 * 1.55, 5);
+    expect(rig.hMid.x).toBeCloseTo(500, 5);
+  });
+  it('uses real hips when visible', () => {
+    const rig = buildRig(pose({ rs: { x: 0.4, y: 0.3 }, ls: { x: 0.6, y: 0.3 }, rh: { x: 0.44, y: 0.7 }, lh: { x: 0.56, y: 0.7 } }), frame);
+    expect(rig.hipsEstimated).toBe(false);
+    expect(rig.L.h.x).toBeCloseTo(440, 5);
+  });
+});
+
+describe('garmentRows / mapPoint', () => {
+  const rig = buildRig(pose({ rs: { x: 0.4, y: 0.3 }, ls: { x: 0.6, y: 0.3 }, rh: { x: 0.44, y: 0.6 }, lh: { x: 0.56, y: 0.6 } }), frame);
+  const rows = garmentRows(rig, 'tee');
+
+  it('puts the shoulder seams just outside the shoulder joints', () => {
+    const left = mapPoint(rows, 130, 90);
+    const right = mapPoint(rows, 270, 90);
+    const span = right.x - left.x;
+    expect(span).toBeCloseTo(200 * RIG_TUNING.tee.sw, 5);
+    expect(left.x).toBeLessThan(400);
+    expect(right.x).toBeGreaterThan(600);
+    expect((left.x + right.x) / 2).toBeCloseTo(500, 5);
+  });
+
+  it('puts the garment hip line on the body hip line', () => {
+    const hip = mapPoint(rows, 200, 330);
+    expect(hip.y).toBeCloseTo(600, 5);
+    expect(hip.x).toBeCloseTo(500, 5);
+  });
+
+  it('follows a leaning body (hips shifted sideways)', () => {
+    const lean = buildRig(pose({ rs: { x: 0.4, y: 0.3 }, ls: { x: 0.6, y: 0.3 }, rh: { x: 0.54, y: 0.6 }, lh: { x: 0.66, y: 0.6 } }), frame);
+    const r = garmentRows(lean, 'tee');
+    expect(mapPoint(r, 200, 330).x).toBeCloseTo(600, 5);
+    expect(mapPoint(r, 200, 90).x).toBeCloseTo(500, 5);
+  });
+
+  it('keeps loose cuts from tapering to the hip joints', () => {
+    const shoulderSpan = mapPoint(rows, 270, 90).x - mapPoint(rows, 130, 90).x;
+    const hipSpan = mapPoint(rows, 275, 330).x - mapPoint(rows, 125, 330).x;
+    expect(hipSpan).toBeGreaterThanOrEqual(shoulderSpan * RIG_TUNING.tee.loose * 0.99);
+  });
+});
+
+describe('sleeveLine', () => {
+  it('follows a raised arm when elbow and wrist are visible', () => {
+    const lm = pose({ rs: { x: 0.4, y: 0.3 }, ls: { x: 0.6, y: 0.3 } });
+    lm[14] = { x: 0.3, y: 0.2, visibility: 0.9 }; // right elbow up and out (image-left)
+    lm[16] = { x: 0.25, y: 0.1, visibility: 0.9 };
+    const rig = buildRig(lm, frame);
+    const line = sleeveLine(rig, garmentRows(rig, 'longsleeve'), 'L', 'longsleeve');
+    expect(line.elbow).toEqual({ x: 300, y: 200 });
+    expect(line.wrist.y).toBeLessThan(line.elbow.y);
+    expect(line.kind).toBe('long');
+  });
+  it('hangs down and outward when the arm is not visible', () => {
+    const rig = buildRig(pose({ rs: { x: 0.4, y: 0.3 }, ls: { x: 0.6, y: 0.3 } }), frame);
+    const line = sleeveLine(rig, garmentRows(rig, 'tee'), 'R', 'tee');
+    expect(line.elbow.y).toBeGreaterThan(300);
+    expect(line.elbow.x).toBeGreaterThan(600);
+  });
+});
+
+describe('OneEuro', () => {
+  it('smooths jitter when still and follows quickly when moving', () => {
+    const f = new OneEuro();
+    let t = 0;
+    let out = 0;
+    // jitter of ±3px around 100 at 30 fps
+    const still = [];
+    for (let i = 0; i < 60; i++) {
+      t += 1 / 30;
+      out = f.filter(100 + (i % 2 ? 3 : -3), t);
+      if (i > 20) still.push(out);
+    }
+    const spread = Math.max(...still) - Math.min(...still);
+    expect(spread).toBeLessThan(3); // raw spread is 6
+    // fast move to 400
+    for (let i = 0; i < 6; i++) {
+      t += 1 / 30;
+      out = f.filter(400, t);
+    }
+    expect(out).toBeGreaterThan(330);
+  });
+});

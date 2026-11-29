@@ -60,7 +60,7 @@ async function render() {
   }
   let v = factory ? factory({ params: m.params, query }) : null;
   if (!v) v = notFound();
-  document.title = v.title || 'Threadfold';
+  document.title = v.title || 'Kraze Wear';
   // Render into a fresh container so listeners from the previous view are
   // discarded together with its DOM.
   const host = document.createElement('div');
@@ -88,7 +88,7 @@ function shell() {
     <div class="topbar">Demo store · Free standard shipping over $75 · Code <strong>WELCOME10</strong> for 10% off</div>
     <header class="header">
       <button class="icon-btn only-mobile" id="menu-btn" aria-label="Menu" aria-expanded="false">${ICONS.menu}</button>
-      <a class="logo" href="#/" aria-label="Threadfold home">thread<span>fold</span></a>
+      <a class="logo" href="#/" aria-label="Kraze Wear home">Kraze<span>Wear</span></a>
       <nav class="nav" id="nav" aria-label="Main">
         <a href="#/shop">Shop all</a>
         <a href="#/shop?sort=newest" data-exact="1">New in</a>
@@ -110,7 +110,7 @@ function shell() {
     <main id="app" tabindex="-1"></main>
     <footer class="footer">
       <div>
-        <a class="logo" href="#/">thread<span>fold</span></a>
+        <a class="logo" href="#/">Kraze<span>Wear</span></a>
         <p class="muted">A demo clothing store with an in-browser virtual try-on. Products, prices and orders are fictional; nothing is charged or shipped.</p>
       </div>
       <div><h3>Shop</h3><a href="#/shop">All clothing</a><a href="#/shop?sort=newest">New in</a><a href="#/shop?sale=1">Sale</a></div>

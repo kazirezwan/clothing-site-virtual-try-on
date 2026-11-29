@@ -40,7 +40,7 @@ export function wirePromo(root, rerender) {
 
 export default function cartView() {
   return {
-    title: 'Your bag · Threadfold',
+    title: 'Your bag · Kraze Wear',
     html: '<div data-role="cart-page"></div>',
     mount(root) {
       const host = $('[data-role="cart-page"]', root);

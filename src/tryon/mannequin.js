@@ -11,6 +11,10 @@ export function mannequinLandmarks() {
   set(0, 320, 150); // nose
   set(12, 250, 262); // right shoulder (image-left)
   set(11, 390, 262); // left shoulder (image-right)
+  set(14, 210, 392); // right elbow
+  set(13, 430, 392); // left elbow
+  set(16, 195, 512); // right wrist
+  set(15, 445, 512); // left wrist
   set(24, 268, 500); // right hip
   set(23, 372, 500); // left hip
   return lm;

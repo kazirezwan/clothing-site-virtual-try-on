@@ -65,7 +65,7 @@ export default function product({ params, query }) {
   const related = relatedProducts(p);
 
   return {
-    title: `${p.name} · Threadfold`,
+    title: `${p.name} · Kraze Wear`,
     html: `
     <nav class="crumbs" aria-label="Breadcrumb"><a href="#/">Home</a> / <a href="#/shop?category=${encodeURIComponent(p.category)}">${esc(p.category)}</a> / <span>${esc(p.name)}</span></nav>
     <div class="pdp">

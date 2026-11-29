@@ -14,10 +14,29 @@ const WASM_SOURCES = [
   abs(`${BASE}mediapipe/wasm`),
   `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${TASKS_VERSION}/wasm`,
 ];
-const MODEL_SOURCES = [
-  abs(`${BASE}models/pose_landmarker_lite.task`),
-  'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task',
-];
+const GCS = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker';
+
+/**
+ * The "full" model is noticeably more accurate (especially for elbows, wrists
+ * and hips) and still runs in real time on laptops. Phones and low-core
+ * devices get the "lite" model for speed.
+ */
+export function preferredModel() {
+  if (typeof window === 'undefined') return 'full';
+  const smallScreen = window.matchMedia?.('(max-width: 700px)').matches;
+  const fewCores = (navigator.hardwareConcurrency || 8) <= 4;
+  return smallScreen || fewCores ? 'lite' : 'full';
+}
+
+function modelSources(kind) {
+  const other = kind === 'full' ? 'lite' : 'full';
+  return [
+    abs(`${BASE}models/pose_landmarker_${kind}.task`),
+    `${GCS}/pose_landmarker_${kind}/float16/latest/pose_landmarker_${kind}.task`,
+    abs(`${BASE}models/pose_landmarker_${other}.task`),
+    `${GCS}/pose_landmarker_${other}/float16/latest/pose_landmarker_${other}.task`,
+  ];
+}
 
 async function firstReachable(urls, probe) {
   for (const u of urls) {
@@ -45,16 +64,16 @@ export function loadPoseLandmarker(onStatus = () => {}) {
     onStatus('Loading body tracking…');
     const { FilesetResolver, PoseLandmarker } = await import('@mediapipe/tasks-vision');
     const wasmBase = await firstReachable(WASM_SOURCES, (u) => `${u}/vision_wasm_internal.js`);
-    const modelUrl = await firstReachable(MODEL_SOURCES, (u) => u);
+    const modelUrl = await firstReachable(modelSources(preferredModel()), (u) => u);
     const fileset = await FilesetResolver.forVisionTasks(wasmBase);
     const make = (delegate) =>
       PoseLandmarker.createFromOptions(fileset, {
         baseOptions: { modelAssetPath: modelUrl, delegate },
         runningMode: 'VIDEO',
         numPoses: 1,
-        minPoseDetectionConfidence: 0.5,
-        minPosePresenceConfidence: 0.5,
-        minTrackingConfidence: 0.5,
+        minPoseDetectionConfidence: 0.6,
+        minPosePresenceConfidence: 0.6,
+        minTrackingConfidence: 0.6,
       });
     let lm;
     try {
@@ -63,6 +82,7 @@ export function loadPoseLandmarker(onStatus = () => {}) {
       lm = await make('CPU');
     }
     onStatus('Body tracking ready');
+    lm.modelName = modelUrl.includes('_full') ? 'full' : 'lite';
     return lm;
   })();
   landmarkerPromise.catch(() => {

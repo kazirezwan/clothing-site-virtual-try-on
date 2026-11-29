@@ -1,6 +1,6 @@
 // App state with localStorage persistence and a tiny pub/sub.
 
-const KEY = 'threadfold:v1';
+const KEY = 'krazewear:v1';
 
 function safeLoad() {
   try {
